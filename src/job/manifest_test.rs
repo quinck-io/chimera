@@ -907,3 +907,34 @@ fn github_token_comes_from_the_system_variable() {
 
     assert_eq!(normalized["contextData"]["github"]["token"], "ghs_abc");
 }
+
+#[test]
+fn secrets_github_token_comes_from_the_system_variable() {
+    let raw = json!({
+        "variables": { "system.github.token": { "value": "ghs_abc", "isSecret": true } },
+        "contextData": { "t": 2, "d": [] }
+    });
+
+    let normalized = normalize_manifest(&raw);
+
+    assert_eq!(
+        normalized["contextData"]["secrets"]["GITHUB_TOKEN"],
+        "ghs_abc"
+    );
+}
+
+#[test]
+fn secrets_github_token_keeps_the_other_secrets() {
+    let raw = json!({
+        "variables": { "system.github.token": { "value": "ghs_abc", "isSecret": true } },
+        "contextData": { "t": 2, "d": [{ "k": "secrets", "v": { "t": 2, "d": [{ "k": "NPM_TOKEN", "v": "npm_xyz" }] } }] }
+    });
+
+    let normalized = normalize_manifest(&raw);
+
+    assert_eq!(normalized["contextData"]["secrets"]["NPM_TOKEN"], "npm_xyz");
+    assert_eq!(
+        normalized["contextData"]["secrets"]["GITHUB_TOKEN"],
+        "ghs_abc"
+    );
+}

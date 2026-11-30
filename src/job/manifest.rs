@@ -73,21 +73,28 @@ pub fn normalize_manifest(raw: &Value) -> Value {
         .get("contextData")
         .map(normalize_context_data)
         .unwrap_or_else(|| json!({}));
-    // Like the official runner, `github.job` and `github.token` come from system
-    // variables rather than the context data GitHub sends.
+    // Like the official runner, `github.job`, `github.token` and `secrets.GITHUB_TOKEN`
+    // come from system variables rather than the context data GitHub sends.
     if let Some(github) = context_data
         .get_mut("github")
         .and_then(|g| g.as_object_mut())
     {
         for key in ["job", "token"] {
-            if let Some(value) = obj
-                .get("variables")
-                .and_then(|v| v.get(format!("system.github.{key}")))
-                .and_then(|v| v.get("value"))
-            {
+            if let Some(value) = system_variable(obj, &format!("system.github.{key}")) {
                 github.entry(key).or_insert_with(|| value.clone());
             }
         }
+    }
+    if let Some(token) = system_variable(obj, "system.github.token")
+        && let Some(secrets) = context_data.as_object_mut().and_then(|c| {
+            c.entry("secrets")
+                .or_insert_with(|| json!({}))
+                .as_object_mut()
+        })
+    {
+        secrets
+            .entry("GITHUB_TOKEN")
+            .or_insert_with(|| token.clone());
     }
     result.insert("contextData".into(), context_data);
 
@@ -160,6 +167,13 @@ pub fn normalize_manifest(raw: &Value) -> Value {
     }
 
     Value::Object(result)
+}
+
+fn system_variable<'a>(manifest: &'a Map<String, Value>, name: &str) -> Option<&'a Value> {
+    manifest
+        .get("variables")
+        .and_then(|v| v.get(name))
+        .and_then(|v| v.get("value"))
 }
 
 fn normalize_step(step: &Value) -> Value {
