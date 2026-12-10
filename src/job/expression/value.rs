@@ -41,6 +41,10 @@ impl Value {
     pub(crate) fn to_json(&self) -> serde_json::Value {
         match self {
             Value::String(s) => serde_json::Value::String(s.clone()),
+            // GitHub writes a whole number without a fraction: 3, not 3.0.
+            Value::Number(n) if n.fract() == 0.0 && n.abs() < i64::MAX as f64 => {
+                serde_json::json!(*n as i64)
+            }
             Value::Number(n) => serde_json::json!(*n),
             Value::Bool(b) => serde_json::Value::Bool(*b),
             Value::Null => serde_json::Value::Null,

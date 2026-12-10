@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use serde_json::Value as JsonValue;
 use sha2::{Digest, Sha256};
 use tracing::debug;
@@ -124,21 +126,10 @@ fn resolve_property(segments: &[PropertySegment], ctx: &ExprContext) -> Result<V
             }
             Ok(Value::Null)
         }
-        "env" => {
-            let key = rest
-                .first()
-                .map(|s| segment_to_key(s, ctx))
-                .transpose()?
-                .unwrap_or_default();
-            Ok(ctx
-                .env
-                .get(&key)
-                .map(|v| Value::String(v.clone()))
-                .unwrap_or(Value::Null))
-        }
+        "env" => walk(&map_to_object(ctx.env), rest, ctx),
         "inputs" => {
             let Some(seg) = rest.first() else {
-                return Ok(Value::Null);
+                return Ok(all_inputs(ctx));
             };
             let key = segment_to_key(seg, ctx)?;
 
@@ -156,36 +147,62 @@ fn resolve_property(segments: &[PropertySegment], ctx: &ExprContext) -> Result<V
             }
             Ok(from_context)
         }
-        "secrets" => {
-            let key = rest
-                .first()
-                .map(|s| segment_to_key(s, ctx))
-                .transpose()?
-                .unwrap_or_default();
-            Ok(ctx
-                .secrets
-                .get(&key)
-                .map(|v| Value::String(v.clone()))
-                .unwrap_or(Value::Null))
-        }
+        "secrets" => walk(&map_to_object(ctx.secrets), rest, ctx),
         "steps" => resolve_steps(rest, ctx),
-        "vars" => {
-            if let Some(seg) = rest.first() {
-                let key = segment_to_key(seg, ctx)?;
-                if let Some(vars) = ctx.context_data.get("vars")
-                    && let Some(val) = vars.get(&key)
-                {
-                    return Ok(json_to_value(val));
-                }
-            }
-            Ok(Value::Null)
-        }
+        "vars" => walk(&context_object(ctx, "vars"), rest, ctx),
         "needs" | "matrix" | "strategy" | "job" => walk(ctx.context_data, segments, ctx),
         _ => {
             debug!(context = root, "unknown expression context");
             Ok(Value::Null)
         }
     }
+}
+
+/// A string map as an expression object, sorted by key so that `toJSON` of it
+/// gives the same text on every run.
+fn map_to_object(map: &HashMap<String, String>) -> Value {
+    let mut pairs: Vec<(String, Value)> = map
+        .iter()
+        .map(|(key, value)| (key.clone(), Value::String(value.clone())))
+        .collect();
+    pairs.sort_by(|(a, _), (b, _)| a.cmp(b));
+    Value::Object(pairs)
+}
+
+/// A context from the job message's context data. One the server left out is
+/// an empty object, as on GitHub, so that `toJSON(vars)` never gives `null`.
+fn context_object(ctx: &ExprContext, name: &str) -> Value {
+    ctx.context_data
+        .get(name)
+        .map_or_else(|| Value::Object(Vec::new()), json_to_value)
+}
+
+/// The whole `inputs` context: a reusable workflow's inputs from context data,
+/// shadowed by an action's INPUT_* env vars, as `inputs.<name>` resolves them.
+/// INPUT_* names are upper-cased, so an action's inputs come back lower-cased.
+fn all_inputs(ctx: &ExprContext) -> Value {
+    let Value::Object(mut inputs) = context_object(ctx, "inputs") else {
+        return Value::Null;
+    };
+
+    let mut action_inputs: Vec<(String, &String)> = ctx
+        .env
+        .iter()
+        .filter_map(|(key, value)| Some((key.strip_prefix("INPUT_")?.to_lowercase(), value)))
+        .collect();
+    action_inputs.sort();
+
+    for (name, value) in action_inputs {
+        let value = Value::String(value.clone());
+        match inputs
+            .iter_mut()
+            .find(|(key, _)| key.eq_ignore_ascii_case(&name))
+        {
+            Some(existing) => existing.1 = value,
+            None => inputs.push((name, value)),
+        }
+    }
+    Value::Object(inputs)
 }
 
 fn resolve_steps(rest: &[PropertySegment], ctx: &ExprContext) -> Result<Value, String> {

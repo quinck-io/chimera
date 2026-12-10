@@ -258,6 +258,22 @@ async fn vars_context_empty() {
     assert_eq!(conclusion, JobConclusion::Succeeded);
 }
 
+/// A script handed `toJSON(vars)` gets every variable as one object, not `null`.
+#[tokio::test]
+async fn tojson_of_bare_vars_context() {
+    let env = TestEnv::setup().await;
+    let manifest = manifest_with_steps_and_context(
+        vec![script_step(
+            "s1",
+            r#"test "$(echo '${{ toJSON(vars) }}' | tr -d ' \n')" = '{"REGION":"eu"}' || exit 1"#,
+        )],
+        &env.mock_server.uri(),
+        serde_json::json!({ "vars": { "REGION": "eu" } }),
+    );
+    let (conclusion, _) = env.run(&manifest).await.unwrap();
+    assert_eq!(conclusion, JobConclusion::Succeeded);
+}
+
 #[tokio::test]
 async fn string_functions_in_scripts() {
     let env = TestEnv::setup().await;

@@ -1431,6 +1431,19 @@ fn tojson_array() {
     assert!(parsed.is_array());
 }
 
+#[test]
+fn tojson_writes_whole_numbers_without_fraction() {
+    let ctx = empty_ctx();
+
+    assert_eq!(
+        parse_and_eval("toJSON(fromJSON('[3, 1.5]'))", &ctx)
+            .unwrap()
+            .to_display()
+            .replace([' ', '\n'], ""),
+        "[3,1.5]"
+    );
+}
+
 // ── join on arrays ──────────────────────────────────────────────────
 
 #[test]
@@ -1536,6 +1549,114 @@ fn vars_bracket_notation() {
     assert_eq!(
         parse_and_eval("vars['my-var']", &ctx).unwrap().to_display(),
         "world"
+    );
+}
+
+fn tojson_of(expression: &str, ctx: &ExprContext) -> serde_json::Value {
+    let text = parse_and_eval(expression, ctx).unwrap().to_display();
+    serde_json::from_str(&text).unwrap()
+}
+
+#[test]
+fn bare_vars_is_every_variable() {
+    let data = serde_json::json!({ "vars": { "REGION": "eu", "STAGE": "prod" } });
+    let ctx = ctx_with_json(&data);
+
+    let vars = tojson_of("toJSON(vars)", &ctx);
+
+    assert_eq!(vars, serde_json::json!({ "REGION": "eu", "STAGE": "prod" }));
+}
+
+#[test]
+fn bare_vars_without_variables_is_empty_object() {
+    let ctx = empty_ctx();
+
+    assert_eq!(tojson_of("toJSON(vars)", &ctx), serde_json::json!({}));
+}
+
+#[test]
+fn vars_lookup_ignores_case() {
+    let data = serde_json::json!({ "vars": { "MY_VAR": "hello" } });
+    let ctx = ctx_with_json(&data);
+
+    assert_eq!(
+        parse_and_eval("vars.my_var", &ctx).unwrap().to_display(),
+        "hello"
+    );
+}
+
+#[test]
+fn bare_env_is_every_variable() {
+    let env = HashMap::from([
+        ("B".to_string(), "2".to_string()),
+        ("A".to_string(), "1".to_string()),
+    ]);
+    let ctx = ctx_with_env(&env);
+
+    let text = parse_and_eval("toJSON(env)", &ctx).unwrap().to_display();
+
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&text).unwrap(),
+        serde_json::json!({ "A": "1", "B": "2" })
+    );
+    assert!(text.find("\"A\"") < text.find("\"B\""), "keys are sorted");
+}
+
+#[test]
+fn env_key_below_a_string_is_null() {
+    let env = HashMap::from([("A".to_string(), "1".to_string())]);
+    let ctx = ctx_with_env(&env);
+
+    assert_eq!(parse_and_eval("env.A.B", &ctx).unwrap(), Value::Null);
+}
+
+#[test]
+fn bare_secrets_is_every_secret() {
+    let secrets = HashMap::from([("GITHUB_TOKEN".to_string(), "t0k".to_string())]);
+    let ctx = ExprContext {
+        secrets: &secrets,
+        ..empty_ctx()
+    };
+
+    assert_eq!(
+        tojson_of("toJSON(secrets)", &ctx),
+        serde_json::json!({ "GITHUB_TOKEN": "t0k" })
+    );
+    assert_eq!(
+        parse_and_eval("secrets.GITHUB_TOKEN", &ctx)
+            .unwrap()
+            .to_display(),
+        "t0k"
+    );
+}
+
+#[test]
+fn bare_inputs_is_every_workflow_input() {
+    let data = serde_json::json!({ "inputs": { "app-directory": "apps/mobile", "count": 3 } });
+    let ctx = ctx_with_json(&data);
+
+    assert_eq!(
+        tojson_of("toJSON(inputs)", &ctx),
+        serde_json::json!({ "app-directory": "apps/mobile", "count": 3 })
+    );
+}
+
+#[test]
+fn bare_inputs_lets_action_inputs_shadow_workflow_inputs() {
+    let data = serde_json::json!({ "inputs": { "name": "from-workflow", "other": "x" } });
+    let env = HashMap::from([
+        ("INPUT_NAME".to_string(), "from-action".to_string()),
+        ("INPUT_TOKEN".to_string(), "abc".to_string()),
+        ("PATH".to_string(), "/bin".to_string()),
+    ]);
+    let ctx = ExprContext {
+        env: &env,
+        ..ctx_with_json(&data)
+    };
+
+    assert_eq!(
+        tojson_of("toJSON(inputs)", &ctx),
+        serde_json::json!({ "name": "from-action", "other": "x", "token": "abc" })
     );
 }
 
@@ -1892,7 +2013,7 @@ fn wildcard_after_wildcard_flattens() {
 
     let result = parse_and_eval("fromJSON('[[1, 2], [3]]').*.*", &ctx).unwrap();
 
-    assert_eq!(result.to_display(), "[1.0,2.0,3.0]");
+    assert_eq!(result.to_display(), "[1,2,3]");
 }
 
 #[test]
