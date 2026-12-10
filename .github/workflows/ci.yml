@@ -11,12 +11,15 @@ on:
     paths-ignore:
       - "**.md"
       - "LICENSE"
+  workflow_call:
 
 permissions:
   contents: read
 
+# When called from Release, github.workflow is the caller's name, so the group
+# must not collide with Release's own group (that would deadlock).
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -25,6 +28,11 @@ env:
 jobs:
   ci:
     name: Lint & Test
+    # The release commit is tested by the Release workflow before it builds,
+    # so don't test it twice. Keep in sync with release.toml's commit message.
+    if: >-
+      !(github.ref == 'refs/heads/main'
+        && startsWith(github.event.head_commit.message, 'chore: 🔖 release v'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

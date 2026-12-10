@@ -2,6 +2,7 @@
 # version, commits, tags vX.Y.Z and pushes; the tag triggers the release workflow.
 # Not on crates.io, so nothing is published.
 allow-branch = ["main"]
+# CI skips this commit on main by its prefix (see ci.yml); keep them in sync.
 pre-release-commit-message = "chore: 🔖 release v{{version}}"
 tag-message = "chimera v{{version}}"
 publish = false
