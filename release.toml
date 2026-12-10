@@ -1,0 +1,7 @@
+# cargo-release: `cargo release <patch|minor|major|X.Y.Z> --execute` bumps the
+# version, commits, tags vX.Y.Z and pushes; the tag triggers the release workflow.
+# Not on crates.io, so nothing is published.
+allow-branch = ["main"]
+pre-release-commit-message = "chore: 🔖 release v{{version}}"
+tag-message = "chimera v{{version}}"
+publish = false

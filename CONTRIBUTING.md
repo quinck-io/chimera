@@ -101,6 +101,17 @@ The workflow `.github/workflows/chimera-test.yml` is a manual-trigger (`workflow
 
 These tests require a machine running chimera registered as a self-hosted runner. They are not part of CI and are triggered manually when needed. Refer to a maintainer if you want to run or modify these tests, as they require access to the self-hosted runner and secrets.
 
+## Releasing
+
+Maintainers release with [cargo-release](https://github.com/crate-ci/cargo-release) (`cargo install cargo-release`), configured in `release.toml`. From an up-to-date `main` with green CI:
+
+```bash
+cargo release patch            # dry run: shows what would happen
+cargo release patch --execute  # or minor, major, X.Y.Z
+```
+
+It bumps the version in `Cargo.toml` and `Cargo.lock`, commits `chore: 🔖 release vX.Y.Z`, tags `vX.Y.Z` and pushes both. The tag starts `.github/workflows/release.yml`, which builds the binaries and publishes the GitHub Release. Don't bump or tag by hand.
+
 ## Code style
 
 - Follow the conventions in `CLAUDE.md` (error handling, async patterns, module structure)
