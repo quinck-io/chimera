@@ -1,9 +1,7 @@
-mod common;
-
 use std::path::Path;
 
+use crate::common::*;
 use chimera::job::client::JobConclusion;
-use common::*;
 
 const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
 

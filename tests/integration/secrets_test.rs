@@ -1,9 +1,7 @@
-mod common;
-
 use std::collections::HashMap;
 
+use crate::common::*;
 use chimera::job::client::JobConclusion;
-use common::*;
 
 #[tokio::test]
 async fn secrets_from_context_data() {

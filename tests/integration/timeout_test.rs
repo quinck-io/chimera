@@ -1,7 +1,5 @@
-mod common;
-
+use crate::common::*;
 use chimera::job::client::JobConclusion;
-use common::*;
 
 /// Verify that a step with a timeout set still succeeds when it completes quickly.
 /// The actual timeout-kill behavior (process killed after N seconds) is tested

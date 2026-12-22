@@ -45,6 +45,14 @@ wiremock = "0.6"
 tempfile = "3"
 tower = { version = "0.5", features = ["util"] }
 
+# Full debug info makes every test binary huge, and cargo never deletes stale ones.
+# Line tables still give file and line numbers in backtraces.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
 # RSA key generation is unbearably slow unoptimized; tests generate keys constantly.
 [profile.dev.package.num-bigint-dig]
 opt-level = 3

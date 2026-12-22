@@ -1,7 +1,5 @@
-mod common;
-
+use crate::common::*;
 use chimera::job::client::JobConclusion;
-use common::*;
 
 fn create_greet_action(workspace_dir: &std::path::Path) {
     let action_dir = workspace_dir.join(".github/actions/greet");

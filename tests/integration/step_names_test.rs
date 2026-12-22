@@ -1,8 +1,6 @@
-mod common;
-
 use std::sync::Arc;
 
-use common::*;
+use crate::common::*;
 use wiremock::matchers::{method, path_regex};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 

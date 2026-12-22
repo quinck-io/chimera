@@ -1,0 +1,19 @@
+mod common;
+
+mod action_stages_test;
+mod basics_test;
+mod cancel_test;
+mod composite_test;
+mod conditions_test;
+mod docker_test;
+mod expressions_test;
+mod hashfiles_test;
+mod job_logs_test;
+mod matrix_test;
+mod needs_test;
+mod secrets_test;
+mod shell_test;
+mod step_names_test;
+mod timeout_test;
+mod workflow_commands_test;
+mod working_directory_test;

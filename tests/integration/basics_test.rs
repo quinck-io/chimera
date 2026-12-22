@@ -1,9 +1,7 @@
-mod common;
-
 use std::collections::HashMap;
 
+use crate::common::*;
 use chimera::job::client::JobConclusion;
-use common::*;
 
 #[tokio::test]
 async fn env_vars_are_set() {

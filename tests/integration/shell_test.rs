@@ -1,10 +1,8 @@
-mod common;
-
 use std::collections::HashMap;
 
+use crate::common::*;
 use chimera::job::client::JobConclusion;
 use chimera::job::schema::JobManifest;
-use common::*;
 
 // Both lines are syntax errors in bash, so success proves python ran the script.
 const PYTHON_ONLY: &str = "import sys\nsys.exit(0 if 1 + 1 == 2 else 1)";

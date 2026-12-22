@@ -1,11 +1,9 @@
-mod common;
-
 use std::collections::HashMap;
 
+use crate::common::*;
 use chimera::docker::container::{JobContainerSpec, ServiceContainerSpec};
 use chimera::job::client::JobConclusion;
 use chimera::job::commands::ALLOW_UNSECURE_COMMANDS_ENV;
-use common::*;
 
 // ─── Container mode ──────────────────────────────────────────────────
 

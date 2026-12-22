@@ -1,7 +1,5 @@
-mod common;
-
+use crate::common::*;
 use chimera::job::client::JobConclusion;
-use common::*;
 
 #[tokio::test]
 async fn matrix_context_resolves() {

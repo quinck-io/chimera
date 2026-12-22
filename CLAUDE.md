@@ -92,7 +92,7 @@ Write unit tests for almost everything that has logic. If a function has a branc
 
 Don't mock internal modules. Test them directly. Mock only external HTTP APIs using `wiremock`.
 
-Integration tests live in `tests/` and exercise the execution engine end-to-end. When adding a new feature that affects job execution (new expression function, workflow command, step type, etc.), add integration tests using the harness in `tests/common/mod.rs`.
+Integration tests live in `tests/integration/` and exercise the execution engine end-to-end. When adding a new feature that affects job execution (new expression function, workflow command, step type, etc.), add integration tests using the harness in `tests/integration/common/mod.rs`. They compile into a single binary to keep link time and `target/` size down, so declare new test files in `tests/integration/main.rs`.
 
 Unit tests live in a separate file next to the module they test, named `{module}_test.rs`. For example, `src/config.rs` has tests in `src/config_test.rs`, and `src/github/auth.rs` has tests in `src/github/auth_test.rs`. Each test file is included at the bottom of the main module file using the `#[path]` attribute:
 

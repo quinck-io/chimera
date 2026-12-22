@@ -1,7 +1,5 @@
-mod common;
-
+use crate::common::*;
 use chimera::job::client::JobConclusion;
-use common::*;
 
 #[tokio::test]
 async fn returns_hex_and_is_deterministic() {

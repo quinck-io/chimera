@@ -1,13 +1,11 @@
-mod common;
-
 use std::collections::HashMap;
 use std::path::Path;
 use std::time::Duration;
 
+use crate::common::*;
 use chimera::docker::container::JobContainerSpec;
 use chimera::job::cancel::JobCancel;
 use chimera::job::client::JobConclusion;
-use common::*;
 
 const GRACE: Duration = Duration::from_secs(60);
 // Pre steps only run for remote actions, so the pre-step tests serve one from the action cache.
